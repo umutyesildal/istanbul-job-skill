@@ -6,8 +6,6 @@ Başvuru gönderilmez.
 
 ## Kurulum
 
-Kurulum:
-
 ```bash
 npx skills add umutyesildal/istanbul-job-skill --skill istanbul-job-search
 ```
