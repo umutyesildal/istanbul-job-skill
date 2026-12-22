@@ -6,16 +6,16 @@ Başvuru gönderilmez.
 
 ## Kurulum
 
-Depoyu klonla, sonra beceriyi kur:
+Kurulum:
 
 ```bash
-npx skills add . --skill istanbul-job-search
+npx skills add umutyesildal/istanbul-job-skill --skill istanbul-job-search
 ```
 
-Claude Code için depo bir eklenti kaynağıdır:
+Claude Code:
 
 ```text
-/plugin marketplace add <depo-yolu>
+/plugin marketplace add umutyesildal/istanbul-job-skill
 /plugin install istanbul-job-search@istanbul-job-search
 ```
 

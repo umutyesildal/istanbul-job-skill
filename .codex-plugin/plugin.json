@@ -6,8 +6,8 @@
     "name": "umutyesildal",
     "url": "https://github.com/umutyesildal"
   },
-  "homepage": "https://cursor.com/codebase/yesilnft/istanbul-job-skill",
-  "repository": "https://cursor.com/codebase/yesilnft/istanbul-job-skill",
+  "homepage": "https://github.com/umutyesildal/istanbul-job-skill",
+  "repository": "https://github.com/umutyesildal/istanbul-job-skill",
   "license": "MIT",
   "keywords": ["İstanbul", "iş arama", "job-search"],
   "skills": ["./skills/istanbul-job-search"]
