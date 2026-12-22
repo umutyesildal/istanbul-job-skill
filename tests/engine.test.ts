@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { advise } from "../lib/engine/advise";
+import { analyzePosting } from "../lib/engine/analyze";
+import { isIstanbulLocation, parseJobCards, titleMatches } from "../lib/engine/linkedin";
+import { searchAccepted } from "../lib/engine/search";
+import type { Answers } from "../lib/engine/types";
+
+const answers: Answers = {
+  district: "Esenyurt",
+  side: "avrupa",
+  reachableDistricts: "Esenyurt, Beylikdüzü",
+  shifts: "Gündüz",
+  partTime: "",
+  licenses: "",
+  certificates: "Forklift belgesi",
+  languages: "Türkçe",
+  salaryFloor: "30000",
+  constraints: "",
+  targetHint: "Depo işi arıyorum",
+};
+
+const cv = "2022-2024 Esenyurt depo\nForklift kullandım, belgem var.";
+
+test("öneri, kabulden önce arama başlatmaz ve kanıt gösterir", () => {
+  const advice = advise(cv, answers);
+  assert.equal(advice.suggestions[0]?.id, "depo");
+  assert.match(advice.suggestions[0]?.evidence.join(" ") ?? "", /depo|Forklift/i);
+  assert.equal(advice.suggestions.some((item) => item.id === "hemsire"), false);
+});
+
+test("onay ve kabul yoksa arama reddedilir", async () => {
+  await assert.rejects(
+    () => searchAccepted({ cvText: cv, answers, factsConfirmed: false, acceptedIds: ["depo"] }),
+    /onayı alınır/,
+  );
+  await assert.rejects(
+    () => searchAccepted({ cvText: cv, answers, factsConfirmed: true, acceptedIds: [] }),
+    /Kabul olmadan arama yapılmaz/,
+  );
+});
+
+test("LinkedIn kartı okunur, başlık süzgeci alakasız ilanı ayırır", () => {
+  const html = readFileSync(new URL("./fixtures/linkedin-card.html", import.meta.url), "utf8");
+  const cards = parseJobCards(html, "depo");
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0]?.title, "Warehouse Operator");
+  assert.equal(cards[0]?.location, "Tuzla");
+  assert.equal(cards[0]?.url, "https://tr.linkedin.com/jobs/view/warehouse-operator-4499016500");
+  assert.equal(titleMatches(cards[0]!.title, ["depo", "warehouse"]), true);
+  assert.equal(titleMatches(cards[1]!.title, ["depo", "warehouse"]), false);
+  assert.equal(isIstanbulLocation("Tuzla"), true);
+  assert.equal(isIstanbulLocation("Ankara"), false);
+});
+
+test("ilan kontrolü alıntı yapar ve ücret isteyen ilanda durur", () => {
+  const posting = [
+    "Depo elemanı, Esenyurt.",
+    "Maaş görüşmede.",
+    "Forklift belgesi şarttır.",
+    "Başvuru için 500 TL kapora yatırın.",
+  ].join("\n");
+  const analysis = analyzePosting(posting, answers, cv);
+  assert.equal(analysis.rows.some((row) => row.status === "dur"), true);
+  assert.match(analysis.rows.find((row) => row.topic === "Belge")?.quote ?? "", /Forklift/);
+  assert.match(analysis.summary, /durulması/);
+});
+
+test("kapora rakamı maaş sayılmaz, ilçedeki iş yeri alıntılanır", () => {
+  const fee = analyzePosting("Depo elemanı. Başvuru için 500 TL kapora yatırın.", answers, cv);
+  assert.equal(fee.rows.find((row) => row.topic === "Maaş")?.quote, "İlan bu konuda bir cümle yazmıyor.");
+  const local = analyzePosting("Depo elemanı aranıyor. Esenyurt. Maaş görüşmede.", answers, cv);
+  assert.match(local.rows.find((row) => row.topic === "Yer")?.quote ?? "", /Esenyurt/);
+  const english = analyzePosting("Receive incoming goods and check for damage.", answers, cv);
+  assert.equal(english.rows.find((row) => row.topic === "Maaş")?.quote, "İlan bu konuda bir cümle yazmıyor.");
+});
+
+test("özgeçmişte olmayan belge eksik sayılır", () => {
+  const bare: Answers = { ...answers, certificates: "", targetHint: "Depo" };
+  const analysis = analyzePosting("SRC belgesi ve psikoteknik zorunludur.", bare, "Market kasasında çalıştım.");
+  assert.equal(analysis.rows.find((row) => row.topic === "Belge")?.status, "eksik");
+});
