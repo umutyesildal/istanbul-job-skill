@@ -15,11 +15,13 @@ Sıra bozulmaz.
 5. Kabulden sonra LinkedIn misafir aramasını çalıştır. Diğer siteler için hazır bağlantı ver. Kişi siteyi kendisi açar, ilanı yapıştırır.
 6. İlanı kontrol et. Her şart için ilandan alıntı yap.
 7. Özgeçmiş ve kısa not taslağı yaz. Kişi düzeltir ve kendisi gönderir.
+8. Kabulden sonra tanıdık mesajı, takip mesajı, görüşme soruları ve ilçe yolu hazırlanabilir. Bunlar için `coach` komutu kullanılır. Mesaj gönderilmez. Takip listesine yalnızca kişinin kendi işaretlediği durum yazılır.
 
 ## LinkedIn
 
 ```bash
 npx tsx skills/istanbul-job-search/scripts/cli.ts search --session ./is-arama/session.json
+npx tsx skills/istanbul-job-search/scripts/cli.ts coach --session ./is-arama/session.json
 ```
 
 Konum `Istanbul, Türkiye`. Bir aramada en fazla 3 kabul edilmiş iş, her biri için 1 sayfa. İstekler arasında bekle. HTTP 999 veya 403 gelirse LinkedIn'i durdur. Başka bağlantı, tarayıcı veya giriş ile tekrar deneme.

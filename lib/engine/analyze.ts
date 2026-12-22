@@ -102,8 +102,11 @@ export function analyzePosting(posting: string, answers: Answers, cvText: string
     rows.push(row("Dil", "uygun", language, "Dil cümlesini kişinin söylediği dillerle karşılaştır."));
   }
 
-  const ageOrGender = quoteAround(text, /bay|bayan|erkek|kadın|kadin|\b\d{2}\s*[-–]\s*\d{2}\b|yaş|yas/i);
-  if (ageOrGender && /bay|bayan|erkek|kadın|kadin|yaş|yas|\d{2}\s*[-–]\s*\d{2}/i.test(ageOrGender)) {
+  const ageOrGender = quoteAround(
+    text,
+    /(^|[^A-Za-zÇĞİÖŞÜçğıöşü])(bay|bayan|erkek|kadın|kadin|yaş|yas)([^A-Za-zÇĞİÖŞÜçğıöşü]|$)|\b\d{2}\s*[-–]\s*\d{2}\b/i,
+  );
+  if (ageOrGender) {
     rows.push(
       row(
         "Yaş veya cinsiyet",

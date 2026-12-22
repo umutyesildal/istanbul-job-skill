@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { advise } from "../../../lib/engine/advise";
 import { analyzePosting } from "../../../lib/engine/analyze";
+import { followUpMessage, friendMessage, gapNotes, interviewQuestions, localRoutes } from "../../../lib/engine/coach";
 import { searchAccepted } from "../../../lib/engine/search";
 import type { Answers } from "../../../lib/engine/types";
 
@@ -36,7 +37,24 @@ if (command === "advise") {
   const posting = arg("--posting");
   if (!posting) throw new Error("--posting gerekli");
   console.log(JSON.stringify(analyzePosting(readFileSync(posting, "utf8"), session.answers, session.cvText), null, 2));
+} else if (command === "coach") {
+  const session = readSession();
+  if (!session.factsConfirmed || !session.acceptedIds.length) {
+    throw new Error("Hazırlık için factsConfirmed ve acceptedIds gerekli.");
+  }
+  const advice = advise(session.cvText, session.answers);
+  const roleTitle = advice.suggestions.find((item) => session.acceptedIds.includes(item.id))?.title || "iş";
+  const postingPath = arg("--posting");
+  const posting = postingPath ? readFileSync(postingPath, "utf8") : "";
+  const analysis = posting ? analyzePosting(posting, session.answers, session.cvText) : null;
+  console.log(JSON.stringify({
+    routes: localRoutes(session.answers.district),
+    friendMessage: friendMessage(advice.facts, roleTitle),
+    followUp: followUpMessage("", roleTitle),
+    interview: interviewQuestions(posting, session.answers),
+    gaps: analysis ? gapNotes(analysis) : [],
+  }, null, 2));
 } else {
-  console.error("Komutlar: advise | search | analyze");
+  console.error("Komutlar: advise | search | analyze | coach");
   process.exit(1);
 }

@@ -4,6 +4,7 @@ import test from "node:test";
 import { advise } from "../lib/engine/advise";
 import { analyzePosting } from "../lib/engine/analyze";
 import { isIstanbulLocation, parseJobCards, titleMatches } from "../lib/engine/linkedin";
+import { followUpMessage, friendMessage, interviewQuestions, localRoutes, reviewInterviewAnswer } from "../lib/engine/coach";
 import { searchAccepted } from "../lib/engine/search";
 import type { Answers } from "../lib/engine/types";
 
@@ -74,6 +75,24 @@ test("kapora rakamı maaş sayılmaz, ilçedeki iş yeri alıntılanır", () => 
   assert.match(local.rows.find((row) => row.topic === "Yer")?.quote ?? "", /Esenyurt/);
   const english = analyzePosting("Receive incoming goods and check for damage.", answers, cv);
   assert.equal(english.rows.find((row) => row.topic === "Maaş")?.quote, "İlan bu konuda bir cümle yazmıyor.");
+});
+
+test("tanıdık mesajı profilde olmayan belge eklemez, Esenyurt yolu ESBİM olur", () => {
+  const advice = advise(cv, answers);
+  const message = friendMessage(advice.facts, "Depo ve lojistik");
+  assert.match(message, /Forklift belgesi/);
+  assert.match(message, /gönderilmez/);
+  assert.equal(localRoutes("Esenyurt")[0]?.name, "ESBİM Esenyurt");
+  assert.match(reviewInterviewAnswer("SRC belgem var.", cv, answers), /SRC/);
+  assert.match(followUpMessage("Depo A.Ş.", "Depo ve lojistik"), /gönderilmez/);
+  assert.match(interviewQuestions("Gece vardiyası vardır. SRC belgesi zorunludur.", answers).join(" "), /vardiya|SRC/i);
+});
+
+test("vardiya cümlesi yaş veya cinsiyet sayılmaz", () => {
+  const analysis = analyzePosting("Depo elemanı. Gündüz vardiyası. Maaş net 32000 TL.", answers, cv);
+  assert.equal(analysis.rows.find((row) => row.topic === "Yaş veya cinsiyet"), undefined);
+  const flagged = analyzePosting("Depo elemanı. 25-35 yaş arası bay personel.", answers, cv);
+  assert.match(flagged.rows.find((row) => row.topic === "Yaş veya cinsiyet")?.quote ?? "", /25-35/);
 });
 
 test("özgeçmişte olmayan belge eksik sayılır", () => {

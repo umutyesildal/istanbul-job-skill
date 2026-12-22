@@ -24,6 +24,21 @@ export function searchLinks(query: string, district: string): SearchLink[] {
       note: "Siteyi kendin aç. Otomatik kopya yok.",
     },
     {
+      name: "İşin Olsun",
+      url: "https://isinolsun.com/",
+      note: "Siteyi kendin aç. İstanbul ilanına bak, beğendiğini buraya yapıştır.",
+    },
+    {
+      name: "Secretcv",
+      url: "https://www.secretcv.com/is-ilanlari/istanbul-is-ilanlari",
+      note: "İstanbul ilanlarını kendin aç. Bu araç Secretcv sayfasını kopyalamaz.",
+    },
+    {
+      name: "Yenibiriş",
+      url: "https://www.yenibiris.com/",
+      note: "Siteyi kendin aç. Bu araç Yenibiriş sayfasını kopyalamaz.",
+    },
+    {
       name: "İŞKUR",
       url: "https://esube.iskur.gov.tr/",
       note: "Kendi e-Devlet girişinle bak. Bu araç hesap açmaz.",

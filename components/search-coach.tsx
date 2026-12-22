@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { TRACK_LABELS, type TrackStatus } from "@/lib/engine/coach";
 import type { Advice, Analysis, Answers, JobCard } from "@/lib/engine/types";
 
 const EMPTY: Answers = {
@@ -45,6 +46,52 @@ const STEPS: { id: Step; label: string }[] = [
   { id: "ilan", label: "İlan" },
 ];
 
+type SavedSession = {
+  step?: Step;
+  answers?: Answers;
+  cvText?: string;
+  advice?: Advice;
+  factsConfirmed?: boolean;
+  acceptedIds?: string[];
+  search?: SearchPayload;
+  tracker?: { id: string; title: string; company: string; status: TrackStatus }[];
+  posting?: string;
+  analysis?: Analysis;
+  draft?: { cv: string; note: string; questions: string[] };
+  coach?: {
+    routes: { name: string; url: string; note: string }[];
+    friendMessage: string;
+    followUp: string;
+    interview: string[];
+    gaps: string[];
+    answerReview: string | null;
+  };
+  currentJob?: { id: string; title: string; company: string };
+};
+
+function readSaved(): SavedSession {
+  try {
+    const raw = localStorage.getItem("istanbul-job-search");
+    return raw ? JSON.parse(raw) as SavedSession : {};
+  } catch {
+    localStorage.removeItem("istanbul-job-search");
+    return {};
+  }
+}
+
+function restoredStep(saved: SavedSession): Step {
+  if (saved.step === "ilan" && saved.analysis && saved.factsConfirmed) return "ilan";
+  if (saved.step === "ara" && saved.search) return "ara";
+  if (saved.step === "isler" && saved.factsConfirmed && saved.advice) return "isler";
+  if (saved.step === "onay" && saved.advice) return "onay";
+  if (saved.step === "cv") return "cv";
+  return "konus";
+}
+
+function subscribe() {
+  return () => {};
+}
+
 async function post<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, {
     method: "POST",
@@ -57,18 +104,35 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 }
 
 export function SearchCoach() {
-  const [step, setStep] = useState<Step>("konus");
-  const [answers, setAnswers] = useState<Answers>(EMPTY);
-  const [cvText, setCvText] = useState("");
-  const [advice, setAdvice] = useState<Advice | null>(null);
-  const [factsConfirmed, setFactsConfirmed] = useState(false);
-  const [acceptedIds, setAcceptedIds] = useState<string[]>([]);
-  const [search, setSearch] = useState<SearchPayload | null>(null);
-  const [posting, setPosting] = useState("");
-  const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [draft, setDraft] = useState<{ cv: string; note: string; questions: string[] } | null>(null);
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  if (!ready) return <p className="px-4 py-8 text-sm text-muted-foreground">Kayıt okunuyor.</p>;
+  return <SearchCoachReady saved={readSaved()} />;
+}
+
+function SearchCoachReady({ saved }: { saved: SavedSession }) {
+  const [step, setStep] = useState<Step>(restoredStep(saved));
+  const [answers, setAnswers] = useState<Answers>(saved.answers ?? EMPTY);
+  const [cvText, setCvText] = useState(saved.cvText ?? "");
+  const [advice, setAdvice] = useState<Advice | null>(saved.advice ?? null);
+  const [factsConfirmed, setFactsConfirmed] = useState(saved.factsConfirmed === true);
+  const [acceptedIds, setAcceptedIds] = useState<string[]>(saved.acceptedIds ?? []);
+  const [search, setSearch] = useState<SearchPayload | null>(saved.search ?? null);
+  const [posting, setPosting] = useState(saved.posting ?? "");
+  const [analysis, setAnalysis] = useState<Analysis | null>(saved.analysis ?? null);
+  const [draft, setDraft] = useState<{ cv: string; note: string; questions: string[] } | null>(saved.draft ?? null);
+  const [coach, setCoach] = useState<SavedSession["coach"] | null>(saved.coach ?? null);
+  const [interviewAnswer, setInterviewAnswer] = useState("");
+  const [tracker, setTracker] = useState<{ id: string; title: string; company: string; status: TrackStatus }[]>(saved.tracker ?? []);
+  const [currentJob, setCurrentJob] = useState<{ id: string; title: string; company: string } | null>(saved.currentJob ?? null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem(
+      "istanbul-job-search",
+      JSON.stringify({ step, answers, cvText, advice, factsConfirmed, acceptedIds, search, tracker, posting, analysis, draft, coach, currentJob }),
+    );
+  }, [step, answers, cvText, advice, factsConfirmed, acceptedIds, search, tracker, posting, analysis, draft, coach, currentJob]);
 
   const stepIndex = STEPS.findIndex((item) => item.id === step);
 
@@ -77,6 +141,7 @@ export function SearchCoach() {
     setFactsConfirmed(false);
     setAcceptedIds([]);
     setSearch(null);
+    setCoach(null);
   }
 
   async function prepareAdvice() {
@@ -105,6 +170,15 @@ export function SearchCoach() {
       });
       setSearch(next);
       setStep("ara");
+      const roleTitle = advice?.suggestions.find((item) => acceptedIds.includes(item.id))?.title || "iş";
+      const prepared = await post<NonNullable<typeof coach>>("/api/coach", {
+        cvText,
+        answers,
+        factsConfirmed,
+        acceptedIds,
+        roleTitle,
+      });
+      setCoach(prepared);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Arama yapılamadı.");
     } finally {
@@ -117,8 +191,10 @@ export function SearchCoach() {
     setError("");
     setDraft(null);
     setAnalysis(null);
+    setCoach(null);
+    setInterviewAnswer("");
     try {
-      const next = await post<{ posting: string; analysis: Analysis }>("/api/job", {
+      const next = await post<{ posting: string; analysis: Analysis; detail?: { title?: string; company?: string | null } | null }>("/api/job", {
         jobId,
         posting: jobId ? "" : posting,
         cvText,
@@ -128,11 +204,61 @@ export function SearchCoach() {
       setPosting(next.posting);
       setAnalysis(next.analysis);
       setStep("ilan");
+      const checked = {
+        id: jobId || next.posting.slice(0, 40),
+        title: next.detail?.title || shortTitle(next.posting) || acceptedTitles[0] || "İlan",
+        company: next.detail?.company || "",
+      };
+      setCurrentJob(checked);
+      remember(checked, "bakildi");
+      if (!next.analysis.rows.some((row) => row.status === "dur")) {
+        const prepared = await post<NonNullable<typeof coach>>("/api/coach", {
+          cvText,
+          answers,
+          factsConfirmed,
+          acceptedIds,
+          roleTitle: next.detail?.title || acceptedTitles[0] || "iş",
+          company: next.detail?.company || "",
+          posting: next.posting,
+          analysis: next.analysis,
+        });
+        setCoach(prepared);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "İlan kontrol edilemedi.");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function loadCoach(roleTitle: string, company: string, answer?: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const next = await post<NonNullable<typeof coach>>("/api/coach", {
+        cvText,
+        answers,
+        factsConfirmed,
+        acceptedIds,
+        roleTitle,
+        company,
+        posting,
+        analysis,
+        answer,
+      });
+      setCoach(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Hazırlık yapılamadı.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function remember(job: { id: string; title: string; company: string | null }, status: TrackStatus) {
+    setTracker((current) => {
+      const rest = current.filter((item) => item.id !== job.id);
+      return [...rest, { id: job.id, title: job.title, company: job.company || "", status }];
+    });
   }
 
   async function makeDraft(roleTitle: string, company: string) {
@@ -338,7 +464,23 @@ export function SearchCoach() {
               <Textarea id="paste" value={posting} onChange={(event) => setPosting(event.target.value)} rows={6} />
               <Button variant="outline" disabled={!posting.trim() || busy} onClick={() => checkPosting()}>Yapıştırılan ilanı kontrol et</Button>
             </div>
-            <Button variant="outline" onClick={() => setStep("isler")}>İş seçimine dön</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" disabled={busy} onClick={() => loadCoach(acceptedTitles[0] || "iş", "")}>Yolları ve tanıdık mesajını göster</Button>
+              <Button variant="outline" onClick={() => setStep("isler")}>İş seçimine dön</Button>
+            </div>
+            {coach ? (
+              <div className="grid gap-3">
+                {coach.routes.map((route) => (
+                  <p key={route.name} className="text-sm">
+                    <a className="underline" href={route.url} target="_blank" rel="noreferrer">{route.name}</a>
+                    {" · "}
+                    {route.note}
+                  </p>
+                ))}
+                <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm">{coach.friendMessage}</pre>
+              </div>
+            ) : null}
+            <TrackerList tracker={tracker} onChange={remember} />
           </CardContent>
         </Card>
       ) : null}
@@ -361,8 +503,30 @@ export function SearchCoach() {
               ))}
             </ul>
             {analysis.rows.some((row) => row.status === "dur") ? null : (
-              <Button disabled={busy} onClick={() => makeDraft(acceptedTitles[0] || "iş", "")}>Taslak hazırla</Button>
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={busy} onClick={() => makeDraft(acceptedTitles[0] || "iş", "")}>Taslak hazırla</Button>
+                <Button variant="outline" disabled={busy} onClick={() => loadCoach(acceptedTitles[0] || "iş", "")}>Görüşme sorularını göster</Button>
+                <Button variant="outline" onClick={() => currentJob && remember(currentJob, "kisi-basvurdu")}>Kendim başvurdum diye işaretle</Button>
+              </div>
             )}
+            {coach ? (
+              <div className="grid gap-3">
+                {coach.gaps.map((gap) => <p key={gap} className="text-sm">{gap}</p>)}
+                <ul className="list-disc pl-5 text-sm">
+                  {coach.interview.map((question) => <li key={question}>{question}</li>)}
+                </ul>
+                <Textarea value={interviewAnswer} onChange={(event) => setInterviewAnswer(event.target.value)} rows={4} placeholder="Görüşme cevabını yaz. Özgeçmişinde olmayan bir şey ekleme." />
+                <Button variant="outline" disabled={busy} onClick={() => loadCoach(acceptedTitles[0] || "iş", "", interviewAnswer)}>Cevabı kontrol et</Button>
+                {coach.answerReview ? <p className="text-sm">{coach.answerReview}</p> : null}
+                <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm">{coach.followUp}</pre>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" onClick={() => currentJob && remember(currentJob, "donus")}>Dönüş geldi</Button>
+                  <Button variant="outline" onClick={() => currentJob && remember(currentJob, "gorusme")}>Görüşme var</Button>
+                  <Button variant="outline" onClick={() => currentJob && remember(currentJob, "sessiz")}>Dönüş yok</Button>
+                </div>
+              </div>
+            ) : null}
+            <TrackerList tracker={tracker} onChange={remember} />
             {draft ? (
               <div className="grid gap-3">
                 <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm">{draft.cv}</pre>
@@ -378,6 +542,25 @@ export function SearchCoach() {
         </Card>
       ) : null}
 
+      <Button variant="outline" onClick={() => {
+        localStorage.removeItem("istanbul-job-search");
+        setStep("konus");
+        setAnswers(EMPTY);
+        setCvText("");
+        setAdvice(null);
+        setFactsConfirmed(false);
+        setAcceptedIds([]);
+        setSearch(null);
+        setPosting("");
+        setAnalysis(null);
+        setDraft(null);
+        setCoach(null);
+        setInterviewAnswer("");
+        setTracker([]);
+        setCurrentJob(null);
+        setError("");
+      }}>Bu tarayıcıdaki kaydı sil</Button>
+
       <section className="rounded-xl border px-4 py-4 text-sm">
         <p className="font-medium">Asla yapılmayanlar</p>
         <ul className="mt-2 list-disc pl-5 text-muted-foreground">
@@ -391,6 +574,43 @@ export function SearchCoach() {
         </ul>
       </section>
     </div>
+  );
+}
+
+function shortTitle(posting: string): string {
+  const line = posting.split("\n").map((item) => item.trim()).find(Boolean) ?? "";
+  if (line.length <= 80) return line;
+  const cut = line.slice(0, 80);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 40 ? cut.slice(0, space) : cut).trim()}…`;
+}
+
+function TrackerList({
+  tracker,
+  onChange,
+}: {
+  tracker: { id: string; title: string; company: string; status: TrackStatus }[];
+  onChange: (job: { id: string; title: string; company: string | null }, status: TrackStatus) => void;
+}) {
+  if (!tracker.length) return <p className="text-sm text-muted-foreground">Henüz takip edilen ilan yok. Bakılan ilan burada kalır. Başvuruyu sen yaparsın.</p>;
+  return (
+    <ul className="grid gap-2">
+      {tracker.map((item) => (
+        <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+          <span>{item.title}{item.company ? ` · ${item.company}` : ""}</span>
+          <select
+            className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+            value={item.status}
+            onChange={(event) => onChange(item, event.target.value as TrackStatus)}
+            aria-label={`${item.title} durumu`}
+          >
+            {(Object.keys(TRACK_LABELS) as TrackStatus[]).map((status) => (
+              <option key={status} value={status}>{TRACK_LABELS[status]}</option>
+            ))}
+          </select>
+        </li>
+      ))}
+    </ul>
   );
 }
 

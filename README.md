@@ -11,9 +11,14 @@ Başvuru gönderilmez.
 3. Okunanlar kişiye gösterilir. Kişi onaylar.
 4. Uygun olabilecek işler, dayandıkları cümlelerle söylenir.
 5. Kişi kabul eder.
-6. Ancak bundan sonra LinkedIn'de arama yapılır. Kariyer.net, Eleman.net, Indeed ve İŞKUR için hazır bağlantı verilir. Bu siteler otomatik kopyalanmaz. Kişi siteyi açar, beğendiği ilanı yapıştırır.
+6. Ancak bundan sonra LinkedIn'de arama yapılır. Kariyer.net, Eleman.net, Indeed, İşin Olsun, Secretcv, Yenibiriş ve İŞKUR için hazır bağlantı verilir. Bu siteler otomatik kopyalanmaz. Kişi siteyi açar, beğendiği ilanı yapıştırır.
 7. İlan kontrol edilir. Her şart için ilandan alıntı yapılır.
 8. Özgeçmiş ve kısa not taslağı yazılır. Kişi düzeltir ve kendisi gönderir.
+9. Tanıdık mesajı ve takip mesajı taslak olarak yazılır. Gönderilmez.
+10. Görüşme için kişiye soru sorulur. Cevapta profilde olmayan belge varsa çıkarılması söylenir.
+11. Bakılan ilan bu tarayıcıda takip edilir. Başvuruyu kişi kendisi yapar ve durumu kendisi işaretler.
+
+Esenyurt için ESBİM, Kadıköy için Kadıköy Kariyer bağlantısı da verilir. Kayıt ve başvuru kişiye aittir.
 
 Kabul yoksa arama da yoktur.
 
@@ -55,7 +60,7 @@ npm install
 npm run dev
 ```
 
-Arayüz yerelde açılır. Bilgiler bu tarayıcı oturumunda kalır. Hesap yoktur.
+Arayüz yerelde açılır. Bilgiler bu tarayıcının kaydında kalır. Hesap yoktur. Kayıt, arayüzdeki sil düğmesiyle temizlenir.
 
 ## Beceriyi kullanma
 
@@ -64,6 +69,7 @@ Beceri dosyası `skills/istanbul-job-search/SKILL.md` içindedir. Komutlar, aram
 ```bash
 npx tsx skills/istanbul-job-search/scripts/cli.ts advise --session ./is-arama/session.json
 npx tsx skills/istanbul-job-search/scripts/cli.ts search --session ./is-arama/session.json
+npx tsx skills/istanbul-job-search/scripts/cli.ts coach --session ./is-arama/session.json
 ```
 
 `is-arama/` kişisel veri içindir ve depoya girmez.
@@ -78,4 +84,4 @@ Testler LinkedIn'e çıkmaz. Kart okuma, kayıtlı bir örnek sayfa üzerindedir
 
 ## English
 
-Istanbul Job Search talks with the person first, reads the CV, and suggests jobs that the CV or the person's own words support. Search starts only after the person confirms those facts and accepts the suggested jobs. LinkedIn listings are read the same way as in berlin-job-search: logged-out guest pages, low volume, and a hard stop if LinkedIn blocks the request. The app never submits an application, sends a message, creates an account, types a password, or bypasses a CAPTCHA.
+Istanbul Job Search talks with the person first, reads the CV, and suggests jobs that the CV or the person's own words support. Search starts only after the person confirms those facts and accepts the suggested jobs. After that it can check a posting, draft a CV note, draft a message to a friend, prepare interview questions, and keep a local list of jobs the person is tracking. LinkedIn listings are read the same way as in berlin-job-search: logged-out guest pages, low volume, and a hard stop if LinkedIn blocks the request. The app never submits an application, sends a message, creates an account, types a password, or bypasses a CAPTCHA.
