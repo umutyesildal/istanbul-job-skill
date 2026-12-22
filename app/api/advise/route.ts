@@ -1,5 +1,5 @@
-import { advise } from "@/lib/engine/advise";
-import type { Answers } from "@/lib/engine/types";
+import { advise } from "@/skills/istanbul-job-search/engine/advise";
+import type { Answers } from "@/skills/istanbul-job-search/engine/types";
 import { readJson, refuseCrossSite } from "@/lib/request-guard";
 
 export async function POST(request: Request) {

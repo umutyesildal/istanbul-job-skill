@@ -1,4 +1,4 @@
-import { advise } from "@/lib/engine/advise";
+import { advise } from "@/skills/istanbul-job-search/engine/advise";
 import {
   followUpMessage,
   friendMessage,
@@ -6,8 +6,8 @@ import {
   interviewQuestions,
   localRoutes,
   reviewInterviewAnswer,
-} from "@/lib/engine/coach";
-import type { Analysis, Answers } from "@/lib/engine/types";
+} from "@/skills/istanbul-job-search/engine/coach";
+import type { Analysis, Answers } from "@/skills/istanbul-job-search/engine/types";
 import { readJson, refuseCrossSite } from "@/lib/request-guard";
 
 export async function POST(request: Request) {

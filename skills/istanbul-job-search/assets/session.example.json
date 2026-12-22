@@ -1,0 +1,18 @@
+{
+  "cvText": "2022-2024 Esenyurt depo\nForklift kullandım, belgem var.",
+  "answers": {
+    "district": "Esenyurt",
+    "side": "avrupa",
+    "reachableDistricts": "Esenyurt, Beylikdüzü",
+    "shifts": "Gündüz",
+    "partTime": "",
+    "licenses": "",
+    "certificates": "Forklift belgesi",
+    "languages": "Türkçe",
+    "salaryFloor": "30000",
+    "constraints": "",
+    "targetHint": "Depo işi arıyorum"
+  },
+  "factsConfirmed": false,
+  "acceptedIds": []
+}

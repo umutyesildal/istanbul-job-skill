@@ -1,0 +1,15 @@
+{
+  "name": "istanbul-job-search",
+  "displayName": "İstanbul İş Arama",
+  "version": "0.2.0",
+  "description": "İstanbul'da iş arayan biriyle önce konuşur, özgeçmişi okur, kabulden sonra ilan bakar. Başvuru göndermez.",
+  "author": {
+    "name": "yesilNFT"
+  },
+  "homepage": "https://cursor.com/codebase/yesilnft/istanbul-job-skill",
+  "repository": "https://cursor.com/codebase/yesilnft/istanbul-job-skill",
+  "license": "MIT",
+  "keywords": ["istanbul", "is-arama", "job-search"],
+  "skills": ["./skills/istanbul-job-search"],
+  "commands": ["./.claude/commands/"]
+}

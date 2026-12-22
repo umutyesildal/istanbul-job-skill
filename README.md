@@ -4,6 +4,25 @@
 
 Başvuru gönderilmez.
 
+## Kurulum
+
+Depoyu klonla, sonra beceriyi kur:
+
+```bash
+npx skills add . --skill istanbul-job-search
+```
+
+Claude Code için depo bir eklenti kaynağıdır:
+
+```text
+/plugin marketplace add <depo-yolu>
+/plugin install istanbul-job-search@istanbul-job-search
+```
+
+Kod yazmadan sohbet için [`docs/chatgpt-prompt.md`](docs/chatgpt-prompt.md) dosyasını yapıştır. Oraya yazdığın özgeçmiş o hizmete gider.
+
+Gizlilik: [PRIVACY.md](PRIVACY.md).
+
 ## Sıra
 
 1. Konuşma. İlçe, yaka, vardiya, belge, ehliyet, dil, maaş tabanı ve kısıtlar sorulur.
@@ -67,9 +86,11 @@ Arayüz yerelde açılır. Bilgiler bu tarayıcının kaydında kalır. Hesap yo
 Beceri dosyası `skills/istanbul-job-search/SKILL.md` içindedir. Komutlar, arama başlamadan önce oturum dosyasında `factsConfirmed: true` ve en az bir `acceptedIds` değeri ister.
 
 ```bash
-npx tsx skills/istanbul-job-search/scripts/cli.ts advise --session ./is-arama/session.json
-npx tsx skills/istanbul-job-search/scripts/cli.ts search --session ./is-arama/session.json
-npx tsx skills/istanbul-job-search/scripts/cli.ts coach --session ./is-arama/session.json
+skills/istanbul-job-search/scripts/istanbul.sh init --district "Esenyurt" --side avrupa --target "Depo işi arıyorum" --cv ./ozgecmis.txt
+skills/istanbul-job-search/scripts/istanbul.sh advise
+skills/istanbul-job-search/scripts/istanbul.sh confirm
+skills/istanbul-job-search/scripts/istanbul.sh accept --ids depo
+skills/istanbul-job-search/scripts/istanbul.sh search
 ```
 
 `is-arama/` kişisel veri içindir ve depoya girmez.
@@ -78,6 +99,7 @@ npx tsx skills/istanbul-job-search/scripts/cli.ts coach --session ./is-arama/ses
 
 ```bash
 npm test
+npm run validate
 ```
 
 Testler LinkedIn'e çıkmaz. Kart okuma, kayıtlı bir örnek sayfa üzerindedir.

@@ -1,6 +1,6 @@
-import { analyzePosting } from "@/lib/engine/analyze";
-import { fetchJobDetail, LinkedInBlockedError } from "@/lib/engine/linkedin";
-import type { Answers } from "@/lib/engine/types";
+import { analyzePosting } from "@/skills/istanbul-job-search/engine/analyze";
+import { fetchJobDetail, LinkedInBlockedError } from "@/skills/istanbul-job-search/engine/linkedin";
+import type { Answers } from "@/skills/istanbul-job-search/engine/types";
 import { readJson, refuseCrossSite } from "@/lib/request-guard";
 
 export async function POST(request: Request) {

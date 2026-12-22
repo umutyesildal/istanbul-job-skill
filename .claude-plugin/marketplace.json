@@ -1,0 +1,20 @@
+{
+  "name": "istanbul-job-search",
+  "owner": {
+    "name": "yesilNFT"
+  },
+  "version": "0.2.0",
+  "description": "İstanbul iş arama becerisi.",
+  "plugins": [
+    {
+      "name": "istanbul-job-search",
+      "source": "./",
+      "version": "0.2.0",
+      "description": "İstanbul'da iş arayan biriyle konuşan ve kabulden sonra ilan bakan beceri.",
+      "category": "productivity",
+      "author": {
+        "name": "yesilNFT"
+      }
+    }
+  ]
+}

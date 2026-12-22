@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { advise } from "../lib/engine/advise";
-import { analyzePosting } from "../lib/engine/analyze";
-import { isIstanbulLocation, parseJobCards, titleMatches } from "../lib/engine/linkedin";
-import { followUpMessage, friendMessage, interviewQuestions, localRoutes, reviewInterviewAnswer } from "../lib/engine/coach";
-import { searchAccepted } from "../lib/engine/search";
-import type { Answers } from "../lib/engine/types";
+import { advise } from "../skills/istanbul-job-search/engine/advise";
+import { analyzePosting } from "../skills/istanbul-job-search/engine/analyze";
+import { isIstanbulLocation, parseJobCards, titleMatches } from "../skills/istanbul-job-search/engine/linkedin";
+import { followUpMessage, friendMessage, interviewQuestions, localRoutes, reviewInterviewAnswer } from "../skills/istanbul-job-search/engine/coach";
+import { searchAccepted } from "../skills/istanbul-job-search/engine/search";
+import type { Answers } from "../skills/istanbul-job-search/engine/types";
 
 const answers: Answers = {
   district: "Esenyurt",
