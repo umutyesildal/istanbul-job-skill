@@ -5,6 +5,25 @@ import { ANADOLU_DISTRICTS, AVRUPA_DISTRICTS } from "./roles";
 import { fold } from "./text";
 import type { Answers, JobCard } from "./types";
 
+const SECURITY_MISMATCH = [
+  "siber",
+  "cyber",
+  "it security",
+  "veri güvenliği",
+  "veri guvenligi",
+  "bilgi güvenliği",
+  "bilgi guvenligi",
+  "security specialist",
+  "security engineer",
+  "security analyst",
+];
+
+export function titleFits(title: string, roleId: string, titleWords: string[]): boolean {
+  if (!titleMatches(title, titleWords)) return false;
+  if (roleId === "guvenlik" && titleMatches(title, SECURITY_MISMATCH)) return false;
+  return true;
+}
+
 function namedDistrict(location: string | null): string | null {
   if (!location) return null;
   const folded = fold(location);
@@ -13,18 +32,19 @@ function namedDistrict(location: string | null): string | null {
 
 function placeNote(location: string | null, title: string, answers: Answers): string | null {
   const district = namedDistrict(location) ?? namedDistrict(title);
-  if (!district) return null;
+  const reserved = /engelli/i.test(title) ? "İlan başlığında engelli kadro yazıyor." : null;
+  if (!district) return reserved;
   const reachable = fold(`${answers.district} ${answers.reachableDistricts}`);
   if (reachable && !reachable.includes(district)) {
-    return "Bu ilçe, söylediğin ilçelerin dışında.";
+    return ["Bu ilçe, söylediğin ilçelerin dışında.", reserved].filter(Boolean).join(" ");
   }
   if (answers.side === "avrupa" && ANADOLU_DISTRICTS.includes(district)) {
-    return "Bu ilan Anadolu yakasında. Sen Avrupa yakasını seçtin.";
+    return ["Bu ilan Anadolu yakasında. Sen Avrupa yakasını seçtin.", reserved].filter(Boolean).join(" ");
   }
   if (answers.side === "anadolu" && AVRUPA_DISTRICTS.includes(district)) {
-    return "Bu ilan Avrupa yakasında. Sen Anadolu yakasını seçtin.";
+    return ["Bu ilan Avrupa yakasında. Sen Anadolu yakasını seçtin.", reserved].filter(Boolean).join(" ");
   }
-  return null;
+  return reserved;
 }
 
 export type SearchResult = {
@@ -61,7 +81,7 @@ export async function searchAccepted(input: {
       for (const card of cards) {
         if (seen.has(card.id)) continue;
         seen.add(card.id);
-        const titleOk = titleMatches(card.title, role.titleWords);
+        const titleOk = titleFits(card.title, role.id, role.titleWords);
         const placeOk = isIstanbulLocation(card.location);
         if (!titleOk || !placeOk) {
           dropped += 1;

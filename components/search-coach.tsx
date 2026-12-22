@@ -435,7 +435,8 @@ function SearchCoachReady({ saved }: { saved: SavedSession }) {
           <CardContent className="grid gap-4">
             <p className="text-sm text-muted-foreground">{search.notice}</p>
             {search.errors.map((item) => <p key={item} className="text-sm">{item}</p>)}
-            {search.jobs.length === 0 ? <p>Bu kabul için uygun başlıklı İstanbul ilanı çıkmadı. Aşağıdaki siteleri kendin açabilirsin.</p> : null}
+            {search.jobs.length === 0 && search.errors.length === 0 ? <p>Bu kabul için uygun başlıklı İstanbul ilanı çıkmadı. Aşağıdaki siteleri kendin açabilirsin.</p> : null}
+            {search.jobs.length === 0 && search.errors.length > 0 ? <p>LinkedIn bu turda ilan listesi vermedi. Aşağıdaki siteleri kendin açabilirsin.</p> : null}
             <ul className="grid gap-3">
               {search.jobs.map((job) => (
                 <li key={job.id} className="rounded-lg border px-3 py-3">
@@ -465,7 +466,7 @@ function SearchCoachReady({ saved }: { saved: SavedSession }) {
               <Button variant="outline" disabled={!posting.trim() || busy} onClick={() => checkPosting()}>Yapıştırılan ilanı kontrol et</Button>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" disabled={busy} onClick={() => loadCoach(acceptedTitles[0] || "iş", "")}>Yolları ve tanıdık mesajını göster</Button>
+              <Button variant="outline" disabled={busy} onClick={() => loadCoach(acceptedTitles.join(" ve ") || "iş", "")}>Yolları ve tanıdık mesajını göster</Button>
               <Button variant="outline" onClick={() => setStep("isler")}>İş seçimine dön</Button>
             </div>
             {coach ? (
@@ -504,8 +505,10 @@ function SearchCoachReady({ saved }: { saved: SavedSession }) {
             </ul>
             {analysis.rows.some((row) => row.status === "dur") ? null : (
               <div className="flex flex-wrap gap-2">
-                <Button disabled={busy} onClick={() => makeDraft(acceptedTitles[0] || "iş", "")}>Taslak hazırla</Button>
-                <Button variant="outline" disabled={busy} onClick={() => loadCoach(acceptedTitles[0] || "iş", "")}>Görüşme sorularını göster</Button>
+                <Button disabled={busy} onClick={() => makeDraft(currentJob?.title || acceptedTitles.join(" ve ") || "iş", currentJob?.company || "")}>Taslak hazırla</Button>
+                {coach?.interview.length ? null : (
+                  <Button variant="outline" disabled={busy} onClick={() => loadCoach(currentJob?.title || acceptedTitles.join(" ve ") || "iş", currentJob?.company || "")}>Görüşme sorularını göster</Button>
+                )}
                 <Button variant="outline" onClick={() => currentJob && remember(currentJob, "kisi-basvurdu")}>Kendim başvurdum diye işaretle</Button>
               </div>
             )}

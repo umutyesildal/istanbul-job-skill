@@ -7,7 +7,7 @@ LinkedIn, girişsiz misafir sayfalarından okunur:
 - Konum: `Istanbul, Türkiye`
 - Bir turda en fazla 3 iş, her biri için 1 sayfa
 - İstekler arasında beklenir
-- HTTP 999 veya 403 gelirse bu kaynak durur
+- HTTP 999, 403 veya 429 gelirse bu kaynak bu turda durur
 
 Diğer siteler kopyalanmaz. Kişi bağlantıyı açar, beğendiği ilanı yapıştırır.
 

@@ -37,6 +37,7 @@ export function analyzePosting(posting: string, answers: Answers, cvText: string
 
   const salary = quoteAround(text, /maaş|maas|brüt|brut|\bnet\b|asgari ücret|ücret\s*:/i);
   const salaryIsFee = salary ? /kapora|iban|başvuru için|basvuru icin/i.test(salary) : false;
+  const partTimePosting = /yarı zamanlı|yari zamanli|part[\s-]?time/i.test(text);
   if (!salary || salaryIsFee) {
     rows.push(row("Maaş", "belirsiz", null, "Maaş yazmıyor. Görüşmede net mi brüt mü diye sor."));
   } else if (/görüşmede|gorusmede|görüşülür|gorusulur/i.test(salary)) {
@@ -46,6 +47,8 @@ export function analyzePosting(posting: string, answers: Answers, cvText: string
     const amount = Number((salary.match(/(\d[\d.\s]{2,})/)?.[1] ?? "").replace(/[^\d]/g, ""));
     if (floor && amount && amount < floor) {
       rows.push(row("Maaş", "eksik", salary, "Yazılan rakam, kişinin söylediği tabanın altında görünüyor."));
+    } else if (amount && amount < 28075.5 && !partTimePosting) {
+      rows.push(row("Maaş", "eksik", salary, "Yazılan rakam, 2026 net asgari ücretinin altında görünüyor. 28.075,50 TL (ÇSGB, 1 Ocak 2026). Net mi brüt mü diye yine de sor."));
     } else {
       rows.push(row("Maaş", "belirsiz", salary, "Rakamı net ve brüt ayrımıyla kontrol et. 2026 net asgari ücret 28.075,50 TL (ÇSGB, 1 Ocak 2026)."));
     }
@@ -58,11 +61,15 @@ export function analyzePosting(posting: string, answers: Answers, cvText: string
       : row("SGK", "belirsiz", null, "SGK yazmıyor. Görüşmede sor."),
   );
 
-  const shift = quoteAround(text, /vardiya|gece|hafta sonu|part[\s-]?time|yarı zamanlı|yari zamanli|tam zamanlı/i);
+  const shift = shiftQuote(text);
   if (!shift) {
     rows.push(row("Vardiya", "belirsiz", null, "Çalışma saati yazmıyor."));
+  } else if (answers.constraints && /tam zamanlı|tam zamanli/i.test(shift) && /tam zamanlı|tam zamanli/i.test(answers.constraints)) {
+    rows.push(row("Vardiya", "eksik", shift, "İlan tam zamanlı diyor. Kişi tam zamanlı çalışamayacağını söyledi."));
   } else if (answers.constraints && /gece|vardiya/i.test(shift) && /gece|çocuk|cocuk|bakım|bakim/i.test(answers.constraints)) {
     rows.push(row("Vardiya", "eksik", shift, "İlandaki saat, kişinin söylediği kısıtla çelişebilir."));
+  } else if (/gece/i.test(shift) && /gündüz|gunduz/i.test(answers.shifts) && !/gece|vardiya/i.test(answers.shifts)) {
+    rows.push(row("Vardiya", "eksik", shift, "İlan gece diyor. Kişi gündüz çalışabileceğini söyledi."));
   } else {
     rows.push(row("Vardiya", "uygun", shift, "Saati kişinin söylediği vardiyayla karşılaştır."));
   }
@@ -83,11 +90,11 @@ export function analyzePosting(posting: string, answers: Answers, cvText: string
 
   const certificate = quoteAround(
     text,
-    /src|psikoteknik|özel güvenlik|ozel guvenlik|forklift|myk|ehliyet|sertifika|belge/i,
+    /src|psikoteknik|özel güvenlik|ozel guvenlik|forklift|myk|ehliyet|diploma|sertifika|belge/i,
   );
   if (!certificate) {
     rows.push(row("Belge", "belirsiz", null, "Belge şartı yazmıyor."));
-  } else if (hasAny(profile, ["src", "psikoteknik", "güvenlik", "forklift", "myk", "ehliyet"])) {
+  } else if (documentMatches(certificate, profile)) {
     rows.push(row("Belge", "uygun", certificate, "Kişi ilgili bir belge söyledi. Belgenin adını ilandaki adla karşılaştır."));
   } else {
     rows.push(row("Belge", "eksik", certificate, "İlan belge istiyor. Özgeçmişte ve cevaplarda bu belge görünmüyor."));
@@ -129,4 +136,33 @@ export function analyzePosting(posting: string, answers: Answers, cvText: string
       : "Açık bir engel görünmüyor. Belirsiz satırlar görüşmede sorulmalı.";
 
   return { integrity, rows, summary };
+}
+
+const SHIFT_PATTERN =
+  /vardiya|gece|gündüz|gunduz|hafta sonu|part[\s-]?time|yarı zamanlı|yari zamanli|tam zamanlı|tam zamanli|öğleden sonra|ogleden sonra|sabah|akşam|aksam/i;
+const SHIFT_HOURS = /vardiya|gece|gündüz|gunduz|hafta sonu|öğleden sonra|ogleden sonra|sabah|akşam|aksam/i;
+
+export function shiftQuote(text: string): string | null {
+  const sentences = text
+    .split(/\r?\n|(?<=[.!?])\s+/)
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const hours = sentences.find((line) => SHIFT_HOURS.test(line));
+  if (hours) return hours.length <= 220 ? hours : `${hours.slice(0, 220).trim()}…`;
+  return quoteAround(text, SHIFT_PATTERN);
+}
+
+function documentMatches(certificate: string, profile: string): boolean {
+  const rules: { asked: RegExp; have: string[] }[] = [
+    { asked: /\bsrc\b/i, have: ["src"] },
+    { asked: /psikoteknik/i, have: ["psikoteknik"] },
+    { asked: /forklift/i, have: ["forklift"] },
+    { asked: /\bmyk\b/i, have: ["myk"] },
+    { asked: /ehliyet/i, have: ["ehliyet"] },
+    { asked: /özel güvenlik|ozel guvenlik/i, have: ["özel güvenlik", "ozel guvenlik", "güvenlik belgesi", "guvenlik belgesi"] },
+    { asked: /diploma/i, have: ["diploma", "diplomam"] },
+  ];
+  const specific = rules.filter((rule) => rule.asked.test(certificate));
+  if (specific.length) return specific.every((rule) => hasAny(profile, rule.have));
+  return hasAny(profile, ["src", "psikoteknik", "güvenlik", "forklift", "myk", "ehliyet", "diploma", "sertifika", "belge"]);
 }

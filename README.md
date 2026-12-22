@@ -48,7 +48,7 @@ LinkedIn ilanları, `berlin-job-search` ile aynı yoldan alınır: girişsiz mis
 - Konum: `Istanbul, Türkiye`
 - Bir turda en fazla 3 kabul edilmiş iş, her biri için 1 sayfa
 - İstekler arasında beklenir
-- HTTP 999 veya 403 gelirse bu kaynak durur
+- HTTP 999, 403 veya 429 gelirse bu kaynak bu turda durur
 
 LinkedIn kelimeyi gevşek eşler. `depo elemanı` araması depo dışı başlıklar da döndürebilir. Başlığı kabul edilen işle örtüşmeyen ilan ayrılır ve kaç ilanın ayrıldığı söylenir.
 

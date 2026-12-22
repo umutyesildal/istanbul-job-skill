@@ -37,9 +37,11 @@ async function fetchHtml(url: string): Promise<string> {
     },
     redirect: "manual",
   });
-  if (response.status === 999 || response.status === 403) {
+  if (response.status === 999 || response.status === 403 || response.status === 429) {
     throw new LinkedInBlockedError(
-      `LinkedIn misafir erişimini kapattı (HTTP ${response.status}). Bu kaynak durduruldu. Başka bir yöntem denenmez.`,
+      response.status === 429
+        ? "LinkedIn kısa sürede çok istek gördü (HTTP 429). Bu turda kaynak durduruldu. Başka bir yöntem denenmez."
+        : `LinkedIn misafir erişimini kapattı (HTTP ${response.status}). Bu kaynak durduruldu. Başka bir yöntem denenmez.`,
     );
   }
   if (response.status === 404) return "";

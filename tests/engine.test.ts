@@ -4,6 +4,7 @@ import test from "node:test";
 import { advise } from "../skills/istanbul-job-search/engine/advise";
 import { analyzePosting } from "../skills/istanbul-job-search/engine/analyze";
 import { isIstanbulLocation, parseJobCards, titleMatches } from "../skills/istanbul-job-search/engine/linkedin";
+import { titleFits } from "../skills/istanbul-job-search/engine/search";
 import { followUpMessage, friendMessage, interviewQuestions, localRoutes, reviewInterviewAnswer } from "../skills/istanbul-job-search/engine/coach";
 import { searchAccepted } from "../skills/istanbul-job-search/engine/search";
 import type { Answers } from "../skills/istanbul-job-search/engine/types";
@@ -93,6 +94,42 @@ test("vardiya cümlesi yaş veya cinsiyet sayılmaz", () => {
   assert.equal(analysis.rows.find((row) => row.topic === "Yaş veya cinsiyet"), undefined);
   const flagged = analyzePosting("Depo elemanı. 25-35 yaş arası bay personel.", answers, cv);
   assert.match(flagged.rows.find((row) => row.topic === "Yaş veya cinsiyet")?.quote ?? "", /25-35/);
+});
+
+test("gündüz ve diploma ilanda yazıyorsa kontrol satırı bunu alıntılar", () => {
+  const day = analyzePosting("Depo elemanı. Esenyurt. Gündüz. Maaş net 32000 TL.", answers, cv);
+  assert.match(day.rows.find((row) => row.topic === "Vardiya")?.quote ?? "", /Gündüz/);
+  const nurseAnswers: Answers = {
+    ...answers,
+    district: "Ümraniye",
+    certificates: "Hemşirelik diploması",
+    targetHint: "Hemşirelik işi arıyorum",
+  };
+  const nurse = analyzePosting(
+    "Hemşire aranıyor. Ümraniye. Vardiya. Hemşirelik diploması zorunlu. Maaş net 42000 TL.",
+    nurseAnswers,
+    "Hastanede hemşire olarak çalıştım. Hemşirelik diplomam var.",
+  );
+  assert.equal(nurse.rows.find((row) => row.topic === "Belge")?.status, "uygun");
+  assert.match(nurse.rows.find((row) => row.topic === "Belge")?.quote ?? "", /diploma/i);
+  const missing = analyzePosting("SRC belgesi zorunludur.", answers, cv);
+  assert.equal(missing.rows.find((row) => row.topic === "Belge")?.status, "eksik");
+});
+
+test("yarı zamanlı saat cümlesi, iş adı cümlesinden önce alıntılanır", () => {
+  const part: Answers = { ...answers, constraints: "Tam zamanlı çalışamam", partTime: "Hafta içi 13:00-18:00", shifts: "" };
+  const analysis = analyzePosting("Yarı zamanlı kasiyer aranıyor. Bağcılar. Hafta içi öğleden sonra. Maaş görüşmede.", part, "Markette kasada çalıştım.");
+  assert.match(analysis.rows.find((row) => row.topic === "Vardiya")?.quote ?? "", /öğleden sonra/);
+  const full = analyzePosting("Kasiyer aranıyor. Tam zamanlı. Maaş net 32000 TL.", part, "Markette kasada çalıştım.");
+  assert.equal(full.rows.find((row) => row.topic === "Vardiya")?.status, "eksik");
+});
+
+test("özel güvenlik süzgeci siber güvenlik ilanını ayırır", () => {
+  const words = ["güvenlik", "guvenlik", "security", "koruma"];
+  assert.equal(titleFits("Güvenlik Görevlisi", "guvenlik", words), true);
+  assert.equal(titleFits("Security Officer", "guvenlik", words), true);
+  assert.equal(titleFits("Senior Cyber Security Specialist", "guvenlik", words), false);
+  assert.equal(titleFits("IT Security Specialist", "guvenlik", words), false);
 });
 
 test("özgeçmişte olmayan belge eksik sayılır", () => {

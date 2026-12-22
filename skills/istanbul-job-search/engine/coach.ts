@@ -1,4 +1,5 @@
 import { fold, quoteAround } from "./text";
+import { shiftQuote } from "./analyze";
 import type { Analysis, Answers, Fact } from "./types";
 import type { SearchLink } from "./links";
 
@@ -73,9 +74,9 @@ export function interviewQuestions(posting: string, answers: Answers): string[] 
     "Bu işte bir günün nasıl geçiyor, kısaca anlat.",
     "Özgeçmişinde yazan işlerden birini, abartmadan anlat.",
   ];
-  const shift = quoteAround(posting, /vardiya|gece|hafta sonu|yarı zamanlı|yari zamanli/i);
+  const shift = shiftQuote(posting);
   if (shift) questions.push(`İlanda şu cümle var: “${shift}” Bu saatte çalışabilir misin?`);
-  const certificate = quoteAround(posting, /src|psikoteknik|forklift|ehliyet|belge|sertifika|özel güvenlik|ozel guvenlik/i);
+  const certificate = quoteAround(posting, /src|psikoteknik|forklift|ehliyet|diploma|belge|sertifika|özel güvenlik|ozel guvenlik/i);
   if (certificate) questions.push(`İlanda şu belge isteniyor: “${certificate}” Belgen yanında mı?`);
   if (answers.salaryFloor) questions.push("Maaş beklentin nedir? Tabanını söylemeden önce net mi brüt mü diye sor.");
   questions.push("İşe ne zaman başlayabilirsin?");

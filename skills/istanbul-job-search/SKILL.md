@@ -72,7 +72,7 @@ Kabulden sonra:
 skills/istanbul-job-search/scripts/istanbul.sh search
 ```
 
-LinkedIn girişsiz misafir sayfalarından, düşük hacimle okunur. Konum `Istanbul, Türkiye`. Bir turda en fazla 3 kabul edilmiş iş, her biri için 1 sayfa. HTTP 999 veya 403 gelirse LinkedIn durur.
+LinkedIn girişsiz misafir sayfalarından, düşük hacimle okunur. Konum `Istanbul, Türkiye`. Bir turda en fazla 3 kabul edilmiş iş, her biri için 1 sayfa. HTTP 999, 403 veya 429 gelirse LinkedIn bu turda durur.
 
 Bir kez söyle: bu otomatik erişim LinkedIn Kullanıcı Sözleşmesi'ne aykırıdır. `robots.txt` `/jobs-guest/` yolunu yasaklar.
 

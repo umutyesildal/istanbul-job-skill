@@ -19,12 +19,14 @@ export function draftCv(facts: Fact[], cvText: string): string {
 export function draftNote(roleTitle: string, facts: Fact[], company: string): string {
   const district = facts.find((fact) => fact.label === "İlçe")?.value;
   const certificates = facts.find((fact) => fact.label === "Belgeler")?.value;
+  const licenses = facts.find((fact) => fact.label === "Ehliyet")?.value;
   const parts = [
     `Merhaba,`,
     "",
     `${company || "ilanınızdaki"} ${roleTitle} işi için yazıyorum.`,
   ];
   if (district) parts.push(`${district} ilçesinde oturuyorum.`);
+  if (licenses) parts.push(`Ehliyet: ${licenses}.`);
   if (certificates) parts.push(`Belgelerim: ${certificates}.`);
   parts.push("", "Uygun görürseniz görüşmek isterim.", "", "Bu taslak gönderilmez. Kişi kendisi gönderir.");
   return parts.join("\n");
