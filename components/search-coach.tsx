@@ -170,7 +170,7 @@ function SearchCoachReady({ saved }: { saved: SavedSession }) {
       });
       setSearch(next);
       setStep("ara");
-      const roleTitle = advice?.suggestions.find((item) => acceptedIds.includes(item.id))?.title || "iş";
+      const roleTitle = advice?.suggestions.filter((item) => acceptedIds.includes(item.id)).map((item) => item.title).join(", ") || "iş";
       const prepared = await post<NonNullable<typeof coach>>("/api/coach", {
         cvText,
         answers,
@@ -217,7 +217,7 @@ function SearchCoachReady({ saved }: { saved: SavedSession }) {
           answers,
           factsConfirmed,
           acceptedIds,
-          roleTitle: next.detail?.title || acceptedTitles[0] || "iş",
+          roleTitle: next.detail?.title || roleFromPosting(next.posting) || acceptedTitles.join(", ") || "iş",
           company: next.detail?.company || "",
           posting: next.posting,
           analysis: next.analysis,
@@ -466,7 +466,7 @@ function SearchCoachReady({ saved }: { saved: SavedSession }) {
               <Button variant="outline" disabled={!posting.trim() || busy} onClick={() => checkPosting()}>Yapıştırılan ilanı kontrol et</Button>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" disabled={busy} onClick={() => loadCoach(acceptedTitles.join(" ve ") || "iş", "")}>Yolları ve tanıdık mesajını göster</Button>
+              <Button variant="outline" disabled={busy} onClick={() => loadCoach(acceptedTitles.join(", ") || "iş", "")}>Yolları ve tanıdık mesajını göster</Button>
               <Button variant="outline" onClick={() => setStep("isler")}>İş seçimine dön</Button>
             </div>
             {coach ? (
@@ -505,7 +505,7 @@ function SearchCoachReady({ saved }: { saved: SavedSession }) {
             </ul>
             {analysis.rows.some((row) => row.status === "dur") ? null : (
               <div className="flex flex-wrap gap-2">
-                <Button disabled={busy} onClick={() => makeDraft(currentJob?.title || acceptedTitles.join(" ve ") || "iş", currentJob?.company || "")}>Taslak hazırla</Button>
+                <Button disabled={busy} onClick={() => makeDraft(currentJob?.company ? currentJob.title : roleFromPosting(posting) || acceptedTitles.join(", ") || "iş", currentJob?.company || "")}>Taslak hazırla</Button>
                 {coach?.interview.length ? null : (
                   <Button variant="outline" disabled={busy} onClick={() => loadCoach(currentJob?.title || acceptedTitles.join(" ve ") || "iş", currentJob?.company || "")}>Görüşme sorularını göster</Button>
                 )}
@@ -578,6 +578,10 @@ function SearchCoachReady({ saved }: { saved: SavedSession }) {
       </section>
     </div>
   );
+}
+
+function roleFromPosting(posting: string): string {
+  return shortTitle(posting).replace(/\s+aranıyor\.?$/i, "").replace(/[.]+$/, "").trim();
 }
 
 function shortTitle(posting: string): string {
