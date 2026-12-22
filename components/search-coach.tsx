@@ -582,8 +582,9 @@ function SearchCoachReady({ saved }: { saved: SavedSession }) {
 
 function shortTitle(posting: string): string {
   const line = posting.split("\n").map((item) => item.trim()).find(Boolean) ?? "";
-  if (line.length <= 80) return line;
-  const cut = line.slice(0, 80);
+  const sentence = line.split(/(?<=[.!?])\s+/)[0]?.trim() || line;
+  if (sentence.length <= 80) return sentence;
+  const cut = sentence.slice(0, 80);
   const space = cut.lastIndexOf(" ");
   return `${(space > 40 ? cut.slice(0, space) : cut).trim()}…`;
 }
