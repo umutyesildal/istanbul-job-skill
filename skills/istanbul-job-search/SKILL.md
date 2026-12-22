@@ -4,7 +4,7 @@ description: "İstanbul'da iş arayan biriyle önce konuşur, özgeçmişi okur,
 license: MIT
 compatibility: Node.js 22 ve internet gerekir. Komutlar skills/istanbul-job-search/scripts/istanbul.sh ile çalışır.
 metadata:
-  author: yesilNFT
+  author: umutyesildal
   version: "0.2.0"
 ---
 

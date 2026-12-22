@@ -1,7 +1,8 @@
 {
   "name": "istanbul-job-search",
   "owner": {
-    "name": "yesilNFT"
+    "name": "umutyesildal",
+    "url": "https://github.com/umutyesildal"
   },
   "version": "0.2.0",
   "description": "İstanbul iş arama becerisi.",
@@ -13,7 +14,8 @@
       "description": "İstanbul'da iş arayan biriyle konuşan ve kabulden sonra ilan bakan beceri.",
       "category": "productivity",
       "author": {
-        "name": "yesilNFT"
+        "name": "umutyesildal",
+    "url": "https://github.com/umutyesildal"
       }
     }
   ]
